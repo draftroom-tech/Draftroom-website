@@ -74,16 +74,16 @@ export const Footer = () => {
               <div className="flex items-center gap-2">
                 <span className="text-dr-muted">Produced by</span>
                 <a
-                  href="https://makebit.tech"
+                  href="https://onething.studio"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-block hover:scale-110 transition-transform duration-300"
                 >
-                  <img 
-                    src="/makebit transparent.webp"
-                    alt="makebit.tech"
-                    width="120"
-                    height="40"
+                  <img
+                    src="/onething-logo.webp"
+                    alt="Onething Studio"
+                    width="108"
+                    height="32"
                     loading="lazy"
                     className="h-8 w-auto object-contain opacity-80 hover:opacity-100 transition-opacity"
                   />

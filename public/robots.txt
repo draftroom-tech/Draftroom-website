@@ -13,4 +13,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://draftroom.biz/sitemap.xml
+Sitemap: https://www.draftroom.biz/sitemap.xml

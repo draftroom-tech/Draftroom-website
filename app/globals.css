@@ -1,0 +1,496 @@
+@import "tailwindcss";
+
+/*
+ * Draftroom: true black, one electric purple, hairlines, square edges.
+ * The page is an edit: clips, a timeline, a playhead. Most motion here is CSS driven by scroll
+ * (animation-timeline), so browsers without it simply show the finished page.
+ */
+@theme {
+  --color-ink: #000000;
+  --color-panel: #0d0a10;
+  --color-raised: #17121c;
+  --color-line: rgb(255 255 255 / 0.13);
+  --color-fg: #ffffff;
+  --color-muted: #aaa3b2;
+  --color-accent: #c218ff;
+  --color-accent-hot: #e000ff;
+  --color-on-accent: #0a000e;
+
+  --font-display: var(--font-akira), "Arial Black", sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+:root {
+  --nav: 64px;
+  /* One gutter for the whole page; content stops growing at 1440px. */
+  --gutter: max(clamp(20px, 4.5vw, 64px), calc((100vw - 1440px) / 2));
+  --splash: 3.8s;
+  /* Space above and below each section. */
+  --band: clamp(56px, 6vw, 92px);
+}
+@media (min-width: 768px) {
+  :root { --nav: 76px; }
+}
+
+html {
+  background: var(--color-ink);
+  color: var(--color-fg);
+  color-scheme: dark;
+  scroll-padding-top: calc(var(--nav) + 24px);
+  scrollbar-width: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+html::-webkit-scrollbar { display: none; }
+html:has(dialog[open]) { overflow: hidden; }
+body {
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  overflow-x: clip;
+}
+button { cursor: pointer; }
+::selection { background: var(--color-accent); color: var(--color-on-accent); }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+
+@utility gutter { padding-inline: var(--gutter); }
+@utility band { padding-block: var(--band); }
+@utility heading {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.6rem, 4.3vw, 3.9rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+@utility subheading {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.05rem, 1.7vw, 1.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+/* ---------- Splash: the logo lights up, the export finishes, then the page fades in. CSS only, on every load. ---------- */
+@property --pct {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 100;
+}
+/* The page cannot be scrolled away behind the splash. */
+html:has(.splash) { animation: splash-hold calc(var(--splash) + 0.4s); }
+@keyframes splash-hold { from, to { overflow: hidden; } }
+.splash {
+  --load: calc(var(--splash) - 0.6s) cubic-bezier(0.4, 0.1, 0.6, 0.9) 0.4s both;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(#000, #0a000f);
+  text-align: center;
+  animation: splash-open 0.9s ease-out var(--splash) forwards;
+}
+/* Hidden just before the end: rounding can stop an animation at 99.9999%, which would leave an invisible sheet over the page. */
+@keyframes splash-open { 99%, to { opacity: 0; transform: scale(0.96); visibility: hidden; } }
+.splash-logo { position: relative; width: min(500px, 74vw); animation: splash-logo 1.4s var(--ease-out-expo) backwards; }
+@keyframes splash-logo { from { opacity: 0; transform: translateY(30px) scale(0.92); } }
+.splash-logo img { filter: drop-shadow(0 0 26px rgb(194 24 255 / 0.75)); }
+.splash-glow {
+  position: absolute;
+  inset: -40% -4%;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-hot), var(--color-accent));
+  filter: blur(56px);
+  opacity: 0.4;
+  animation: splash-glow 2.6s ease-in-out infinite;
+}
+@keyframes splash-glow { 50% { opacity: 0.68; transform: scale(1.05, 1.2); } }
+.splash-late { animation: splash-late 0.9s ease-out 0.5s backwards; }
+@keyframes splash-late { from { opacity: 0; } }
+.splash-dust {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  color: rgb(214 90 255 / 0.55);
+  box-shadow: 8vw 88vh, 17vw 52vh 1px, 24vw 104vh, 31vw 24vh, 39vw 78vh 1px, 46vw 112vh, 55vw 18vh 1px, 61vw 92vh, 68vw 40vh, 76vw 108vh 1px, 83vw 66vh, 91vw 30vh, 95vw 96vh 1px, 4vw 34vh, 72vw 74vh;
+  animation: splash-dust calc(var(--splash) + 1s) linear both;
+}
+@keyframes splash-dust { from { transform: none; } to { transform: translate(24px, -22vh); } }
+.splash-export { position: absolute; bottom: clamp(56px, 11svh, 104px); width: min(520px, 100vw - 48px); }
+.splash-track { position: relative; height: 3px; border-radius: 3px; background: rgb(255 255 255 / 0.09); }
+.splash-beam {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-hot) 50%, var(--color-accent));
+  box-shadow: 0 0 10px rgb(194 24 255 / 0.8), 0 0 20px rgb(224 0 255 / 0.6), 0 0 36px rgb(194 24 255 / 0.45);
+  transform-origin: left;
+  animation: splash-beam var(--load);
+}
+@keyframes splash-beam { from { transform: scaleX(0); } }
+.splash-spark { position: absolute; inset: 0; animation: splash-spark var(--load); }
+.splash-spark::after {
+  content: "";
+  position: absolute;
+  right: -7px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, var(--color-accent-hot) 40%, transparent 72%);
+  box-shadow: 0 0 16px rgb(224 0 255 / 0.9), 0 0 32px rgb(194 24 255 / 0.6);
+}
+@keyframes splash-spark { from { transform: translateX(-100%); } }
+.splash-count { counter-reset: pct var(--pct); animation: splash-count var(--load); }
+.splash-count::before { content: counter(pct) "%"; }
+@keyframes splash-count { from { --pct: 0; } to { --pct: 100; } }
+
+/* ---------- Hero ---------- */
+.hero-line { animation: hero-rise 1.1s var(--ease-out-expo) calc(var(--splash) + var(--d, 0s)) backwards; }
+@keyframes hero-rise { from { transform: translateY(42px); } }
+.hero-gradient {
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-hot));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgb(194 24 255 / 0.55));
+}
+
+@layer components {
+/* ---------- Buttons and links ---------- */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 52px;
+  padding-inline: 26px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+  transition: background-color 0.3s;
+}
+.btn:hover { background: var(--color-fg); }
+.btn svg, .nudge svg { transition: transform 0.5s var(--ease-out-expo); }
+.btn:hover svg, .nudge:hover svg { transform: translateX(5px); }
+
+/* ---------- Clips: every video on the page is one of these ---------- */
+.clip {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--color-raised);
+  text-align: left;
+}
+.clip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.9s var(--ease-out-expo);
+}
+.clip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  transition: box-shadow 0.3s;
+}
+.clip-play {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: clamp(38px, 10vw, 48px);
+  aspect-ratio: 1;
+  background: rgb(0 0 0 / 0.72);
+  color: var(--color-fg);
+  transition: background-color 0.3s, color 0.3s;
+}
+.clip:focus-visible::after { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.clip:focus-visible .clip-play { background: var(--color-accent); color: var(--color-on-accent); }
+@media (hover: hover) {
+  .clip:hover img { transform: scale(1.04); }
+  .clip:hover::after { box-shadow: inset 0 0 0 2px var(--color-accent); }
+  .clip:hover .clip-play { background: var(--color-accent); color: var(--color-on-accent); }
+}
+
+/* ---------- Back to top ---------- */
+.to-top {
+  position: fixed;
+  right: clamp(14px, 1.6vw, 24px);
+  bottom: calc(clamp(14px, 1.6vw, 24px) + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  transition: background-color 0.3s;
+}
+.to-top:hover { background: var(--color-fg); }
+.to-top svg { transition: translate 0.5s var(--ease-out-expo); }
+.to-top:hover svg { translate: 0 -3px; }
+
+/* ---------- Rail of short-form clips ---------- */
+.reel {
+  --clip-h: clamp(380px, 62svh, 600px);
+  /* two widescreen clips with their titles are as tall as one vertical reel */
+  --wide-h: calc((var(--clip-h) - 50px) / 2);
+}
+.reel-buttons { display: flex; gap: 8px; }
+.reel-pin { padding-top: var(--band); }
+.reel-progress { display: none; }
+.rail {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--gutter);
+  padding-inline: var(--gutter);
+  padding-block: 6px;
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar { display: none; }
+.rail > li { display: grid; align-content: start; gap: 12px; flex: none; scroll-snap-align: start; }
+/* A long title must not make its column wider than the clip. */
+.rail-title { width: 0; min-width: 100%; margin-top: 12px; line-height: 26px; font-weight: 500; }
+@media (max-width: 767px) { .rail-title { font-size: 15px; line-height: 20px; } }
+.rail .clip { height: var(--clip-h); aspect-ratio: var(--ratio); }
+.rail .clip[data-wide] { height: var(--wide-h); }
+
+/* Scrolling the page moves the strip: the section pins until the last clip is in view. */
+@media (min-height: 540px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reel {
+      --around: 376px;
+      /* what is left of the screen after the nav, the two headings and the clip titles */
+      --clip-h: clamp(200px, 100svh - var(--around), 820px);
+      --strip: calc(var(--tall) * var(--clip-h) + var(--wide) * var(--wide-h) * 16 / 9 + var(--gaps) * 12px + 2 * var(--gutter));
+      /* 1px of page scroll moves the strip about 1.35px */
+      height: calc(100svh + (var(--strip) - 100vw) * 0.74);
+      /* 0px: otherwise the scroll padding for the nav is counted and the strip starts early */
+      view-timeline: --reel block 0px;
+    }
+    @media (min-width: 768px) { .reel { --around: 338px; } }
+    /* The nav link lands where the pin starts, not below the bar. */
+    #projects { scroll-margin-top: calc((var(--nav) + 24px) * -1); }
+    .reel-pin {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      padding-top: calc(var(--nav) + 24px);
+      overflow: clip;
+    }
+    .rail {
+      width: max-content;
+      overflow: visible;
+      animation: reel linear both;
+      animation-timeline: --reel;
+      animation-range: contain 0% contain 100%;
+    }
+    .reel-buttons { display: none; }
+    .reel-progress {
+      display: block;
+      flex: none;
+      width: clamp(88px, 16vw, 220px);
+      height: 2px;
+      margin-bottom: 11px;
+      background: var(--color-line);
+    }
+    .reel-progress::after {
+      content: "";
+      display: block;
+      height: 100%;
+      background: var(--color-accent);
+      transform-origin: left;
+      animation: progress linear both;
+      animation-timeline: --reel;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+}
+}
+@keyframes reel { to { transform: translateX(calc(100vw - 100%)); } }
+
+/* ---------- Services timeline ---------- */
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+.tl-ruler {
+  height: 26px;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.45) 0 1px, transparent 1px 10%) bottom / 100% 14px no-repeat,
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.2) 0 1px, transparent 1px 2%) bottom / 100% 7px no-repeat;
+  border-bottom: 1px solid var(--color-line);
+}
+.tl-lanes { display: grid; gap: clamp(16px, 2.6svh, 32px); padding-top: 14px; }
+.tl-text { padding: 16px 20px 14px; }
+.tl-frames { height: 56px; }
+.tl-clip {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-raised);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.tl-fill {
+  position: absolute;
+  inset: 0;
+  background: #54086f;
+  transform-origin: left;
+  /* how much of this clip the playhead has passed */
+  transform: scaleX(clamp(0, (var(--p) * 100 - var(--start)) / var(--length), 1));
+}
+.tl-head { display: none; }
+
+/* Small screens: each clip fills as it scrolls up the page. */
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .tl-clip { view-timeline: --clip block; }
+    .tl-fill {
+      animation: tl-fill linear both;
+      animation-timeline: --clip;
+      animation-range: cover 25% cover 60%;
+    }
+  }
+}
+@keyframes tl-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (min-width: 1024px) {
+  .tl-lane { padding-left: calc(var(--start) * 1%); }
+  .tl-clip { width: calc(var(--length) * 100% / (100 - var(--start))); }
+}
+@media (min-width: 1024px) and (min-height: 660px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .tl {
+      height: 240svh;
+      view-timeline: --tl block 0px;
+      animation: tl-play linear both;
+      animation-timeline: --tl;
+      animation-range: contain 0% contain 100%;
+    }
+    .tl-pin {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      padding-block: calc(var(--nav) + 20px) 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    /* The nav link lands where the pin starts, not below the bar. */
+    .tl { scroll-margin-top: calc((var(--nav) + 24px) * -1); }
+    .tl-head {
+      display: block;
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      bottom: 0;
+      left: calc(var(--p) * 100%);
+      width: 2px;
+      margin-left: -1px;
+      background: var(--color-accent-hot);
+    }
+    .tl-head::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 15px;
+      height: 20px;
+      translate: -50% 0;
+      background: inherit;
+      clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+    }
+  }
+}
+/* Laptops: everything has to fit in one pinned screen, so the film strips shrink, then go. */
+@media (min-width: 1024px) and (max-height: 939px) {
+  .tl-pin > :first-child { margin-bottom: 18px; }
+  .tl-frames { height: 28px; }
+}
+@media (min-width: 1024px) and (max-height: 779px) {
+  .tl-frames { display: none; }
+}
+@media (min-width: 1024px) and (max-height: 719px) {
+  .tl-text { padding-block: 10px; }
+}
+@keyframes tl-play { from { --p: 0; } to { --p: 1; } }
+
+/* ---------- Scroll-driven motion (progressive: without support everything is simply visible) ---------- */
+.nav-progress { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 65%;
+    }
+    .to-top {
+      animation: to-top linear both;
+      animation-timeline: scroll(root);
+      animation-range: 50svh 80svh;
+    }
+    .words { view-timeline: --words block; }
+    .words > span {
+      animation: word linear both;
+      animation-timeline: --words;
+      animation-range: cover calc(22% + var(--i) * 34%) cover calc(30% + var(--i) * 34%);
+    }
+    .nav-bg {
+      animation: nav-bg linear both;
+      animation-timeline: scroll(root);
+      animation-range: 40px 240px;
+    }
+    .nav-progress {
+      display: block;
+      transform-origin: left;
+      animation: progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(36px); } }
+@keyframes word { from { color: #6b6473; } }
+@keyframes to-top { from { opacity: 0; visibility: hidden; transform: translateY(20px); } }
+@keyframes nav-bg { from { opacity: 0; } }
+@keyframes progress { from { transform: scaleX(0); } }
+
+/* ---------- Dialogs: player and phone menu ---------- */
+dialog {
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  background: var(--color-ink);
+  color: var(--color-fg);
+}
+dialog[open] { animation: dialog-in 0.4s var(--ease-out-expo); }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+  /* The splash still shows, held still, then fades. */
+  .splash { animation: splash-fade 0.3s linear var(--splash) forwards !important; }
+  .splash *, .splash *::before, .splash *::after { animation: none !important; }
+}
+@keyframes splash-fade { 99%, to { opacity: 0; visibility: hidden; } }

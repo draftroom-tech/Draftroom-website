@@ -6,7 +6,7 @@ import NotFound from "./pages/NotFound";
 
 const App = () => (
   <ErrorBoundary>
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter>
       <SmoothScroll>
         <Routes>
           <Route path="/" element={<Index />} />

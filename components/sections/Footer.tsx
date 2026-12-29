@@ -16,7 +16,7 @@ export function Footer() {
         </nav>
       </div>
       <div className="mt-8 flex flex-col gap-4 border-t border-line pt-7 text-sm text-muted lg:flex-row lg:items-center lg:justify-between">
-        <p>&copy; {new Date().getFullYear()} Draftroom. All Rights Reserved.</p>
+        <p>&copy; {Math.max(2027, new Date().getFullYear())} Draftroom. All Rights Reserved.</p>
         <p className="flex items-center gap-2.5">
           Produced by
           <a href="https://thefoundrybyte.com" target="_blank" rel="noopener noreferrer" className="p-2">

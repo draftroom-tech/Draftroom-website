@@ -23,12 +23,6 @@ export function Footer() {
             <img src="/brand/the-foundry-byte.svg" alt="The Foundry Byte" width={104} height={60} loading="lazy" className="h-15 w-auto" />
           </a>
         </p>
-        <p>
-          Directed &amp; developed by{' '}
-          <a href="https://shoaibdev.framer.website" target="_blank" rel="noopener noreferrer" className="font-medium text-fg transition-colors hover:text-accent">
-            Mohammed Shoaib Choudry
-          </a>
-        </p>
       </div>
     </footer>
   );
